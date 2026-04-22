@@ -1,0 +1,876 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── COUNTDOWN HOOK ───────────────────────────────────────────────────────────
+function useCountdown(targetDate) {
+  const calculate = () => {
+    const diff = new Date(targetDate) - new Date();
+    if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+    return {
+      days: Math.floor(diff / 86400000),
+      hours: Math.floor((diff % 86400000) / 3600000),
+      minutes: Math.floor((diff % 3600000) / 60000),
+      seconds: Math.floor((diff % 60000) / 1000),
+    };
+  };
+  const [time, setTime] = useState(calculate);
+  useEffect(() => {
+    const id = setInterval(() => setTime(calculate()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+// ─── SCROLL HOOK ─────────────────────────────────────────────────────────────
+function useScrollY() {
+  const [y, setY] = useState(0);
+  useEffect(() => {
+    const fn = () => setY(window.scrollY);
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+  return y;
+}
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const SPEAKERS = [
+  {
+    name: "Aria Voss",
+    role: "Chief AI Strategist · OpenMind Labs",
+    talk: "The Sentient Interface: Designing for Emotional AI",
+    bio: "Aria has architected AI products used by 200M+ people. Former MIT Media Lab researcher turned startup founder, she champions human-centered machine intelligence.",
+    time: "10:00 AM",
+    color: "#FF6B35",
+    emoji: "🧠",
+  },
+  {
+    name: "Rajan Mehta",
+    role: "Co-founder · Fractal Systems",
+    talk: "Distributed Futures: Building Web4 Infrastructure",
+    bio: "Rajan is a full-stack protocol designer with 3 successful exits. He authored the 'Mesh Manifesto' — a framework adopted by 40+ Web3 projects globally.",
+    time: "11:30 AM",
+    color: "#00D4FF",
+    emoji: "⚡",
+  },
+  {
+    name: "Zoe Blackwell",
+    role: "UX Director · Phantom Design Studio",
+    talk: "Motion as Meaning: Animation Psychology in Products",
+    bio: "Zoe's motion design work has won 12 international awards. She consults for Fortune 500 brands to encode brand emotion through micro-interactions.",
+    time: "2:00 PM",
+    color: "#B45FFF",
+    emoji: "✨",
+  },
+  {
+    name: "Cyrus Khan",
+    role: "Founder · DeepStack Ventures",
+    talk: "The $10M Product: Zero-to-Scale in 18 Months",
+    bio: "Cyrus scaled three SaaS products from zero to $10M ARR. He now invests in and mentors early-stage technical founders across Southeast Asia.",
+    time: "3:30 PM",
+    color: "#FFD700",
+    emoji: "🚀",
+  },
+];
+
+const TICKETS = [
+  {
+    id: "spark",
+    label: "SPARK",
+    price: 1499,
+    color: "#FF6B35",
+    perks: ["1-Day Access", "Digital Swag Kit", "Networking Lounge", "Recordings (30 days)"],
+    badge: null,
+  },
+  {
+    id: "ignite",
+    label: "IGNITE",
+    price: 2999,
+    color: "#00D4FF",
+    perks: ["2-Day Full Access", "Physical Swag Box", "VIP Lounge Access", "All Recordings (Lifetime)", "Workshop Seats"],
+    badge: "MOST POPULAR",
+  },
+  {
+    id: "blaze",
+    label: "BLAZE",
+    price: 5999,
+    color: "#FFD700",
+    perks: ["2-Day Full Access", "1-on-1 Speaker Sessions", "Front-Row Reserved Seating", "Lifetime Recordings", "Exclusive After-Party", "Priority Workshops"],
+    badge: "PREMIUM",
+  },
+];
+
+const SCHEDULE = [
+  { time: "9:00 AM", title: "Doors Open & Networking Breakfast", type: "break" },
+  { time: "10:00 AM", title: "Keynote: The Sentient Interface", speaker: "Aria Voss", type: "talk" },
+  { time: "11:30 AM", title: "Tech Talk: Distributed Futures", speaker: "Rajan Mehta", type: "talk" },
+  { time: "1:00 PM", title: "Lunch Break & Sponsor Showcase", type: "break" },
+  { time: "2:00 PM", title: "Design Lab: Motion as Meaning", speaker: "Zoe Blackwell", type: "workshop" },
+  { time: "3:30 PM", title: "Fireside Chat: The $10M Product", speaker: "Cyrus Khan", type: "talk" },
+  { time: "5:00 PM", title: "Closing Ceremony & Blaze Afterparty", type: "break" },
+];
+
+// ─── FLIP DIGIT ───────────────────────────────────────────────────────────────
+function FlipDigit({ value, label }) {
+  const [prev, setPrev] = useState(value);
+  const [flip, setFlip] = useState(false);
+
+  useEffect(() => {
+    if (value !== prev) {
+      setFlip(true);
+      const t = setTimeout(() => { setPrev(value); setFlip(false); }, 300);
+      return () => clearTimeout(t);
+    }
+  }, [value]);
+
+  const display = String(value).padStart(2, "0");
+
+  return (
+    <div style={{ textAlign: "center", minWidth: 80 }}>
+      <div style={{
+        position: "relative",
+        background: "linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%)",
+        border: "1px solid rgba(255,107,53,0.3)",
+        borderRadius: 12,
+        padding: "12px 8px",
+        boxShadow: "0 0 30px rgba(255,107,53,0.15), inset 0 1px 0 rgba(255,255,255,0.05)",
+        overflow: "hidden",
+      }}>
+        <div style={{
+          fontFamily: "'Orbitron', monospace",
+          fontSize: "clamp(2rem, 5vw, 3.5rem)",
+          fontWeight: 900,
+          color: "#FF6B35",
+          lineHeight: 1,
+          transform: flip ? "translateY(-4px)" : "translateY(0)",
+          transition: "transform 0.3s ease",
+          textShadow: "0 0 20px rgba(255,107,53,0.6)",
+        }}>
+          {display}
+        </div>
+        <div style={{
+          position: "absolute",
+          top: "50%",
+          left: 0,
+          right: 0,
+          height: "1px",
+          background: "rgba(255,107,53,0.2)",
+        }} />
+      </div>
+      <div style={{
+        fontFamily: "'Space Mono', monospace",
+        fontSize: "0.6rem",
+        letterSpacing: "0.2em",
+        color: "rgba(255,255,255,0.4)",
+        marginTop: 8,
+        textTransform: "uppercase",
+      }}>{label}</div>
+    </div>
+  );
+}
+
+// ─── MULTI-STEP FORM ──────────────────────────────────────────────────────────
+function RegistrationForm({ selectedTicket, onClose }) {
+  const [step, setStep] = useState(1);
+  const [ticket, setTicket] = useState(selectedTicket || "ignite");
+  const [form, setForm] = useState({ name: "", email: "", phone: "", org: "" });
+  const [payment, setPayment] = useState({ card: "", expiry: "", cvv: "", name: "" });
+  const [done, setDone] = useState(false);
+
+  const chosen = TICKETS.find(t => t.id === ticket);
+
+  const steps = ["Select Ticket", "Your Details", "Payment", "Confirm"];
+
+  const handleSubmit = () => { setDone(true); };
+
+  if (done) return (
+    <div style={{ textAlign: "center", padding: "40px 20px" }}>
+      <div style={{ fontSize: "4rem", marginBottom: 16 }}>🎉</div>
+      <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2.5rem", color: "#FF6B35", letterSpacing: "0.1em" }}>
+        YOU'RE IN!
+      </div>
+      <div style={{ color: "rgba(255,255,255,0.7)", marginTop: 8, fontFamily: "'DM Sans', sans-serif" }}>
+        Confirmation sent to <span style={{ color: "#00D4FF" }}>{form.email}</span>
+      </div>
+      <div style={{
+        margin: "24px auto",
+        padding: "16px 24px",
+        background: "rgba(255,107,53,0.1)",
+        border: "1px solid rgba(255,107,53,0.3)",
+        borderRadius: 12,
+        display: "inline-block",
+      }}>
+        <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "1.5rem", color: "#FFD700", letterSpacing: "0.3em" }}>
+          NGX-{Math.random().toString(36).substring(2, 8).toUpperCase()}
+        </div>
+        <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.75rem", marginTop: 4 }}>Your Ticket ID</div>
+      </div>
+      <button onClick={onClose} style={{
+        display: "block",
+        margin: "0 auto",
+        padding: "12px 32px",
+        background: "#FF6B35",
+        border: "none",
+        borderRadius: 8,
+        color: "#fff",
+        fontFamily: "'DM Sans', sans-serif",
+        fontWeight: 700,
+        cursor: "pointer",
+        fontSize: "1rem",
+      }}>Close</button>
+    </div>
+  );
+
+  return (
+    <div style={{ fontFamily: "'DM Sans', sans-serif" }}>
+      {/* Progress Bar */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 32 }}>
+        {steps.map((s, i) => (
+          <div key={i} style={{ flex: 1, textAlign: "center" }}>
+            <div style={{
+              height: 4,
+              borderRadius: 2,
+              background: i + 1 <= step ? "#FF6B35" : "rgba(255,255,255,0.1)",
+              marginBottom: 6,
+              transition: "background 0.4s ease",
+            }} />
+            <div style={{
+              fontSize: "0.65rem",
+              letterSpacing: "0.1em",
+              color: i + 1 === step ? "#FF6B35" : i + 1 < step ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.2)",
+              textTransform: "uppercase",
+              fontFamily: "'Space Mono', monospace",
+            }}>{s}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Step 1: Ticket */}
+      {step === 1 && (
+        <div>
+          <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 20 }}>
+            CHOOSE YOUR PASS
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {TICKETS.map(t => (
+              <div key={t.id} onClick={() => setTicket(t.id)} style={{
+                padding: "16px 20px",
+                borderRadius: 12,
+                border: `2px solid ${ticket === t.id ? t.color : "rgba(255,255,255,0.1)"}`,
+                background: ticket === t.id ? `${t.color}15` : "rgba(255,255,255,0.03)",
+                cursor: "pointer",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                transition: "all 0.2s ease",
+              }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.3rem", color: t.color, letterSpacing: "0.1em" }}>{t.label}</span>
+                    {t.badge && <span style={{ fontSize: "0.6rem", padding: "2px 8px", borderRadius: 20, background: t.color, color: "#000", fontWeight: 700, letterSpacing: "0.1em" }}>{t.badge}</span>}
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{t.perks.slice(0, 2).join(" · ")}</div>
+                </div>
+                <div style={{ fontFamily: "'Orbitron', monospace", color: t.color, fontWeight: 900, fontSize: "1.1rem" }}>₹{t.price.toLocaleString()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Details */}
+      {step === 2 && (
+        <div>
+          <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 20 }}>
+            YOUR DETAILS
+          </div>
+          {[["Full Name", "name", "text"], ["Email Address", "email", "email"], ["Phone Number", "phone", "tel"], ["Organisation", "org", "text"]].map(([label, key, type]) => (
+            <div key={key} style={{ marginBottom: 14 }}>
+              <label style={{ display: "block", fontSize: "0.7rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginBottom: 6, textTransform: "uppercase", fontFamily: "'Space Mono', monospace" }}>{label}</label>
+              <input
+                type={type}
+                value={form[key]}
+                onChange={e => setForm({ ...form, [key]: e.target.value })}
+                style={{
+                  width: "100%",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 8,
+                  padding: "12px 16px",
+                  color: "#fff",
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: "1rem",
+                  outline: "none",
+                  boxSizing: "border-box",
+                  transition: "border-color 0.2s",
+                }}
+                onFocus={e => e.target.style.borderColor = "#FF6B35"}
+                onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Step 3: Payment */}
+      {step === 3 && (
+        <div>
+          <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 4 }}>
+            PAYMENT
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 16px", background: "rgba(255,107,53,0.1)", borderRadius: 8, marginBottom: 20, border: "1px solid rgba(255,107,53,0.2)" }}>
+            <span style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.85rem" }}>{chosen?.label} Pass</span>
+            <span style={{ color: "#FF6B35", fontFamily: "'Orbitron', monospace", fontWeight: 700 }}>₹{chosen?.price.toLocaleString()}</span>
+          </div>
+          {[["Cardholder Name", "name", "text", "full"], ["Card Number", "card", "text", "full"], ["Expiry Date", "expiry", "text", "half"], ["CVV", "cvv", "text", "half"]].map(([label, key, type, width]) => (
+            <div key={key} style={{ marginBottom: 14, display: "inline-block", width: width === "half" ? "calc(50% - 6px)" : "100%", marginRight: key === "expiry" ? 12 : 0 }}>
+              <label style={{ display: "block", fontSize: "0.7rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginBottom: 6, textTransform: "uppercase", fontFamily: "'Space Mono', monospace" }}>{label}</label>
+              <input
+                type={type}
+                placeholder={key === "card" ? "•••• •••• •••• ••••" : key === "expiry" ? "MM/YY" : key === "cvv" ? "•••" : ""}
+                value={payment[key]}
+                onChange={e => setPayment({ ...payment, [key]: e.target.value })}
+                style={{
+                  width: "100%",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 8,
+                  padding: "12px 16px",
+                  color: "#fff",
+                  fontFamily: "'DM Sans', sans-serif",
+                  fontSize: "1rem",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+                onFocus={e => e.target.style.borderColor = "#FF6B35"}
+                onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Step 4: Confirm */}
+      {step === 4 && (
+        <div>
+          <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 20 }}>
+            CONFIRM ORDER
+          </div>
+          {[
+            ["Pass Type", chosen?.label + " — ₹" + chosen?.price.toLocaleString()],
+            ["Name", form.name],
+            ["Email", form.email],
+            ["Phone", form.phone],
+            ["Organisation", form.org],
+          ].map(([k, v]) => (
+            <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.85rem" }}>{k}</span>
+              <span style={{ color: "#fff", fontSize: "0.85rem", fontWeight: 500 }}>{v || "—"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Navigation */}
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 28 }}>
+        {step > 1 ? (
+          <button onClick={() => setStep(s => s - 1)} style={{
+            padding: "12px 24px",
+            background: "transparent",
+            border: "1px solid rgba(255,255,255,0.2)",
+            borderRadius: 8,
+            color: "rgba(255,255,255,0.6)",
+            fontFamily: "'DM Sans', sans-serif",
+            cursor: "pointer",
+            fontSize: "0.9rem",
+          }}>← Back</button>
+        ) : <div />}
+        <button
+          onClick={() => step < 4 ? setStep(s => s + 1) : handleSubmit()}
+          style={{
+            padding: "12px 32px",
+            background: "linear-gradient(135deg, #FF6B35, #ff8c5a)",
+            border: "none",
+            borderRadius: 8,
+            color: "#fff",
+            fontFamily: "'DM Sans', sans-serif",
+            fontWeight: 700,
+            cursor: "pointer",
+            fontSize: "0.95rem",
+            boxShadow: "0 0 20px rgba(255,107,53,0.3)",
+          }}
+        >
+          {step === 4 ? "🎟 Confirm & Pay" : "Continue →"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const scrollY = useScrollY();
+  const time = useCountdown("2026-05-15T09:00:00");
+  const [showForm, setShowForm] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [openSchedule, setOpenSchedule] = useState(null);
+  const [hoveredSpeaker, setHoveredSpeaker] = useState(null);
+  const [activeNav, setActiveNav] = useState("home");
+
+  const navScrolled = scrollY > 60;
+
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    setActiveNav(id);
+  };
+
+  useEffect(() => {
+    // Import Google Fonts
+    const link = document.createElement("link");
+    link.href = "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@700;900&family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap";
+    link.rel = "stylesheet";
+    document.head.appendChild(link);
+  }, []);
+
+  return (
+    <div style={{ background: "#050508", minHeight: "100vh", color: "#fff", overflowX: "hidden", fontFamily: "'DM Sans', sans-serif" }}>
+
+      {/* ── STICKY NAV ──────────────────────────────────────────────────── */}
+      <nav style={{
+        position: "fixed",
+        top: 0, left: 0, right: 0,
+        zIndex: 1000,
+        padding: navScrolled ? "12px 40px" : "24px 40px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        background: navScrolled ? "rgba(5,5,8,0.92)" : "transparent",
+        backdropFilter: navScrolled ? "blur(20px)" : "none",
+        borderBottom: navScrolled ? "1px solid rgba(255,107,53,0.15)" : "1px solid transparent",
+        boxShadow: navScrolled ? "0 4px 30px rgba(0,0,0,0.4)" : "none",
+        transition: "all 0.4s ease",
+      }}>
+        <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.5rem", letterSpacing: "0.15em", color: "#FF6B35" }}>
+          NGX<span style={{ color: "#fff" }}>SUMMIT</span>
+        </div>
+        <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+          {["speakers", "schedule", "tickets"].map(id => (
+            <button key={id} onClick={() => scrollTo(id)} style={{
+              background: "none",
+              border: "none",
+              color: activeNav === id ? "#FF6B35" : "rgba(255,255,255,0.6)",
+              fontFamily: "'Space Mono', monospace",
+              fontSize: "0.7rem",
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+              cursor: "pointer",
+              padding: 0,
+              transition: "color 0.2s",
+            }}>{id}</button>
+          ))}
+          <button onClick={() => setShowForm(true)} style={{
+            padding: "8px 20px",
+            background: navScrolled ? "linear-gradient(135deg, #FF6B35, #ff8c5a)" : "transparent",
+            border: `1px solid ${navScrolled ? "transparent" : "#FF6B35"}`,
+            borderRadius: 6,
+            color: "#fff",
+            fontFamily: "'Space Mono', monospace",
+            fontSize: "0.7rem",
+            letterSpacing: "0.1em",
+            cursor: "pointer",
+            transition: "all 0.3s",
+          }}>GET TICKETS</button>
+        </div>
+      </nav>
+
+      {/* ── HERO ────────────────────────────────────────────────────────── */}
+      <section id="home" style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        padding: "120px 20px 80px",
+        textAlign: "center",
+        overflow: "hidden",
+      }}>
+        {/* Background grid */}
+        <div style={{
+          position: "absolute", inset: 0,
+          backgroundImage: "linear-gradient(rgba(255,107,53,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.05) 1px, transparent 1px)",
+          backgroundSize: "60px 60px",
+          maskImage: "radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent)",
+        }} />
+        {/* Glow orbs */}
+        <div style={{ position: "absolute", top: "20%", left: "15%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,107,53,0.12) 0%, transparent 70%)", filter: "blur(40px)", animation: "pulse 4s ease-in-out infinite" }} />
+        <div style={{ position: "absolute", bottom: "20%", right: "10%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%)", filter: "blur(40px)", animation: "pulse 6s ease-in-out infinite 2s" }} />
+
+        <style>{`
+          @keyframes pulse { 0%,100%{opacity:0.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.1)} }
+          @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+          @keyframes shimmer { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+        `}</style>
+
+        <div style={{ animation: "fadeUp 0.8s ease both" }}>
+          <div style={{
+            display: "inline-block",
+            padding: "4px 16px",
+            border: "1px solid rgba(255,107,53,0.4)",
+            borderRadius: 20,
+            fontFamily: "'Space Mono', monospace",
+            fontSize: "0.65rem",
+            letterSpacing: "0.3em",
+            color: "#FF6B35",
+            marginBottom: 24,
+            background: "rgba(255,107,53,0.08)",
+          }}>MAY 15–16 · 2026 · HYDERABAD</div>
+
+          <h1 style={{
+            fontFamily: "'Bebas Neue', cursive",
+            fontSize: "clamp(4rem, 12vw, 10rem)",
+            lineHeight: 0.9,
+            letterSpacing: "0.02em",
+            margin: "0 0 8px",
+            background: "linear-gradient(135deg, #ffffff 30%, #FF6B35 60%, #FFD700 100%)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+          }}>NGX<br />SUMMIT</h1>
+          <h2 style={{
+            fontFamily: "'Bebas Neue', cursive",
+            fontSize: "clamp(1.2rem, 3vw, 2rem)",
+            letterSpacing: "0.4em",
+            color: "rgba(255,255,255,0.3)",
+            margin: "0 0 32px",
+            fontWeight: 400,
+          }}>WHERE TECH MEETS TOMORROW</h2>
+        </div>
+
+        <div style={{ animation: "fadeUp 0.8s ease 0.2s both" }}>
+          <p style={{ color: "rgba(255,255,255,0.5)", maxWidth: 520, lineHeight: 1.7, marginBottom: 40, fontSize: "1rem" }}>
+            Two days. Four visionary speakers. One defining moment for the next generation of builders, designers, and founders.
+          </p>
+        </div>
+
+        {/* Countdown */}
+        <div style={{ animation: "fadeUp 0.8s ease 0.35s both", marginBottom: 48 }}>
+          <div style={{
+            fontFamily: "'Space Mono', monospace",
+            fontSize: "0.6rem",
+            letterSpacing: "0.3em",
+            color: "rgba(255,255,255,0.3)",
+            marginBottom: 16,
+            textTransform: "uppercase",
+          }}>Event starts in</div>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", alignItems: "flex-start" }}>
+            <FlipDigit value={time.days} label="Days" />
+            <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2.5rem", color: "rgba(255,107,53,0.5)", marginTop: 12, lineHeight: 1 }}>:</div>
+            <FlipDigit value={time.hours} label="Hours" />
+            <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2.5rem", color: "rgba(255,107,53,0.5)", marginTop: 12, lineHeight: 1 }}>:</div>
+            <FlipDigit value={time.minutes} label="Minutes" />
+            <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2.5rem", color: "rgba(255,107,53,0.5)", marginTop: 12, lineHeight: 1 }}>:</div>
+            <FlipDigit value={time.seconds} label="Seconds" />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 16, animation: "fadeUp 0.8s ease 0.5s both" }}>
+          <button onClick={() => { setShowForm(true); setSelectedTicket("ignite"); }} style={{
+            padding: "16px 40px",
+            background: "linear-gradient(135deg, #FF6B35, #ff8c5a)",
+            border: "none",
+            borderRadius: 10,
+            color: "#fff",
+            fontFamily: "'Bebas Neue', cursive",
+            fontSize: "1.1rem",
+            letterSpacing: "0.15em",
+            cursor: "pointer",
+            boxShadow: "0 0 40px rgba(255,107,53,0.4)",
+          }}>🎟 SECURE YOUR SEAT</button>
+          <button onClick={() => scrollTo("speakers")} style={{
+            padding: "16px 32px",
+            background: "transparent",
+            border: "1px solid rgba(255,255,255,0.2)",
+            borderRadius: 10,
+            color: "rgba(255,255,255,0.7)",
+            fontFamily: "'Bebas Neue', cursive",
+            fontSize: "1.1rem",
+            letterSpacing: "0.15em",
+            cursor: "pointer",
+          }}>MEET SPEAKERS ↓</button>
+        </div>
+
+        {/* Urgency bar */}
+        <div style={{
+          marginTop: 40,
+          padding: "10px 24px",
+          background: "rgba(255,107,53,0.08)",
+          border: "1px solid rgba(255,107,53,0.2)",
+          borderRadius: 8,
+          fontFamily: "'Space Mono', monospace",
+          fontSize: "0.65rem",
+          color: "#FF6B35",
+          letterSpacing: "0.15em",
+          animation: "fadeUp 0.8s ease 0.6s both",
+        }}>
+          ⚡ EARLY BIRD ENDS IN {time.days}D {time.hours}H — ONLY 47 IGNITE PASSES LEFT
+        </div>
+      </section>
+
+      {/* ── SPEAKERS ────────────────────────────────────────────────────── */}
+      <section id="speakers" style={{ padding: "100px 20px", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 64 }}>
+          <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", letterSpacing: "0.3em", color: "#FF6B35", marginBottom: 12 }}>LINE-UP 2026</div>
+          <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>
+            THE <span style={{ color: "#FF6B35" }}>SPEAKERS</span>
+          </h2>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 24 }}>
+          {SPEAKERS.map((s, i) => (
+            <div
+              key={i}
+              onMouseEnter={() => setHoveredSpeaker(i)}
+              onMouseLeave={() => setHoveredSpeaker(null)}
+              style={{
+                position: "relative",
+                background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))",
+                border: `1px solid ${hoveredSpeaker === i ? s.color + "60" : "rgba(255,255,255,0.07)"}`,
+                borderRadius: 16,
+                padding: 28,
+                cursor: "default",
+                transition: "all 0.35s ease",
+                transform: hoveredSpeaker === i ? "translateY(-6px)" : "none",
+                boxShadow: hoveredSpeaker === i ? `0 20px 40px ${s.color}18` : "none",
+                overflow: "hidden",
+              }}
+            >
+              {/* Accent line */}
+              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${s.color}, transparent)`, opacity: hoveredSpeaker === i ? 1 : 0, transition: "opacity 0.35s" }} />
+
+              <div style={{ fontSize: "2.5rem", marginBottom: 16 }}>{s.emoji}</div>
+              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.2em", color: s.color, marginBottom: 6 }}>{s.time}</div>
+              <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.6rem", letterSpacing: "0.05em", marginBottom: 4 }}>{s.name}</div>
+              <div style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.4)", marginBottom: 12, lineHeight: 1.4 }}>{s.role}</div>
+              <div style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.7)", fontStyle: "italic", lineHeight: 1.5, marginBottom: 12 }}>"{s.talk}"</div>
+
+              {/* Hover-reveal bio */}
+              <div style={{
+                overflow: "hidden",
+                maxHeight: hoveredSpeaker === i ? 200 : 0,
+                opacity: hoveredSpeaker === i ? 1 : 0,
+                transition: "max-height 0.4s ease, opacity 0.4s ease",
+              }}>
+                <div style={{ width: "100%", height: 1, background: `rgba(255,255,255,0.08)`, marginBottom: 12 }} />
+                <p style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.5)", lineHeight: 1.7, margin: 0 }}>{s.bio}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── SCHEDULE ────────────────────────────────────────────────────── */}
+      <section id="schedule" style={{ padding: "100px 20px", background: "rgba(255,255,255,0.015)" }}>
+        <div style={{ maxWidth: 760, margin: "0 auto" }}>
+          <div style={{ textAlign: "center", marginBottom: 64 }}>
+            <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", letterSpacing: "0.3em", color: "#00D4FF", marginBottom: 12 }}>DAY 1 PROGRAMME</div>
+            <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>
+              THE <span style={{ color: "#00D4FF" }}>SCHEDULE</span>
+            </h2>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            {SCHEDULE.map((item, i) => (
+              <div key={i}
+                onClick={() => setOpenSchedule(openSchedule === i ? null : i)}
+                style={{
+                  background: openSchedule === i ? "rgba(0,212,255,0.06)" : "rgba(255,255,255,0.02)",
+                  border: `1px solid ${openSchedule === i ? "rgba(0,212,255,0.25)" : "rgba(255,255,255,0.06)"}`,
+                  borderRadius: 10,
+                  padding: "16px 20px",
+                  cursor: "pointer",
+                  transition: "all 0.25s ease",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.7rem", color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.3)", minWidth: 64 }}>{item.time}</span>
+                    <div>
+                      <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "#fff" }}>{item.title}</div>
+                      {item.speaker && <div style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{item.speaker}</div>}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{
+                      fontSize: "0.6rem",
+                      padding: "2px 8px",
+                      borderRadius: 20,
+                      background: item.type === "workshop" ? "rgba(180,95,255,0.15)" : item.type === "talk" ? "rgba(0,212,255,0.15)" : "rgba(255,255,255,0.06)",
+                      color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.4)",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      fontFamily: "'Space Mono', monospace",
+                    }}>{item.type}</span>
+                    <span style={{ color: "rgba(255,255,255,0.3)", transition: "transform 0.25s", display: "inline-block", transform: openSchedule === i ? "rotate(180deg)" : "none" }}>▾</span>
+                  </div>
+                </div>
+                {/* Accordion body */}
+                <div style={{
+                  overflow: "hidden",
+                  maxHeight: openSchedule === i ? 100 : 0,
+                  opacity: openSchedule === i ? 1 : 0,
+                  transition: "max-height 0.35s ease, opacity 0.35s ease",
+                }}>
+                  <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 12, paddingTop: 12, fontSize: "0.8rem", color: "rgba(255,255,255,0.45)", lineHeight: 1.6 }}>
+                    {item.speaker ? `Join ${item.speaker} for an in-depth ${item.type === "workshop" ? "workshop" : "presentation"} on "${item.title}". Doors open 10 minutes prior — reserve your front-row seat with a BLAZE pass.` : "Open to all attendees. Refreshments and sponsor exhibits will be available. Great opportunity to network and explore."}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── TICKETS ─────────────────────────────────────────────────────── */}
+      <section id="tickets" style={{ padding: "100px 20px", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 64 }}>
+          <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", letterSpacing: "0.3em", color: "#FFD700", marginBottom: 12 }}>LIMITED AVAILABILITY</div>
+          <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>
+            GET YOUR <span style={{ color: "#FFD700" }}>PASS</span>
+          </h2>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24 }}>
+          {TICKETS.map((t) => (
+            <div key={t.id} style={{
+              background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))",
+              border: `1px solid ${t.color}35`,
+              borderRadius: 20,
+              padding: 32,
+              position: "relative",
+              overflow: "hidden",
+            }}>
+              {t.badge && (
+                <div style={{
+                  position: "absolute",
+                  top: 20,
+                  right: -28,
+                  background: t.color,
+                  color: "#000",
+                  fontFamily: "'Space Mono', monospace",
+                  fontSize: "0.55rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.1em",
+                  padding: "4px 40px",
+                  transform: "rotate(45deg)",
+                }}>{t.badge}</div>
+              )}
+              <div style={{ position: "absolute", bottom: -40, right: -20, width: 150, height: 150, borderRadius: "50%", background: `radial-gradient(circle, ${t.color}12 0%, transparent 70%)`, filter: "blur(20px)" }} />
+
+              <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2rem", letterSpacing: "0.15em", color: t.color }}>{t.label}</div>
+              <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2.2rem", fontWeight: 900, color: "#fff", margin: "8px 0 20px" }}>
+                ₹{t.price.toLocaleString()}
+              </div>
+              <div style={{ width: "100%", height: 1, background: `${t.color}25`, marginBottom: 20 }} />
+              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 28px" }}>
+                {t.perks.map((p, i) => (
+                  <li key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, fontSize: "0.85rem", color: "rgba(255,255,255,0.7)" }}>
+                    <span style={{ color: t.color, fontSize: "0.6rem" }}>◆</span>
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <button
+                onClick={() => { setSelectedTicket(t.id); setShowForm(true); }}
+                style={{
+                  width: "100%",
+                  padding: "14px",
+                  background: `linear-gradient(135deg, ${t.color}, ${t.color}bb)`,
+                  border: "none",
+                  borderRadius: 10,
+                  color: t.id === "blaze" ? "#000" : "#fff",
+                  fontFamily: "'Bebas Neue', cursive",
+                  fontSize: "1.1rem",
+                  letterSpacing: "0.15em",
+                  cursor: "pointer",
+                  boxShadow: `0 8px 24px ${t.color}30`,
+                }}
+              >SELECT {t.label}</button>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ textAlign: "center", marginTop: 32, color: "rgba(255,255,255,0.25)", fontSize: "0.75rem", fontFamily: "'Space Mono', monospace", letterSpacing: "0.1em" }}>
+          🔒 SECURE PAYMENT · GST INVOICE PROVIDED · FULL REFUND BEFORE MAY 1
+        </div>
+      </section>
+
+      {/* ── FOOTER ──────────────────────────────────────────────────────── */}
+      <footer style={{
+        borderTop: "1px solid rgba(255,255,255,0.06)",
+        padding: "40px 40px",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 20,
+      }}>
+        <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.3rem", color: "#FF6B35", letterSpacing: "0.15em" }}>
+          NGX<span style={{ color: "rgba(255,255,255,0.3)" }}>SUMMIT 2026</span>
+        </div>
+        <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", color: "rgba(255,255,255,0.25)", letterSpacing: "0.1em" }}>
+          © 2026 NEXTGENIX TECH AND MEDIA PVT LTD
+        </div>
+        <div style={{ display: "flex", gap: 24 }}>
+          {["Privacy", "Terms", "Contact"].map(l => (
+            <span key={l} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em", cursor: "pointer" }}>{l}</span>
+          ))}
+        </div>
+      </footer>
+
+      {/* ── MODAL FORM ──────────────────────────────────────────────────── */}
+      {showForm && (
+        <div
+          onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.85)",
+            backdropFilter: "blur(12px)",
+            zIndex: 2000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div style={{
+            background: "linear-gradient(145deg, #0d0d18, #080810)",
+            border: "1px solid rgba(255,107,53,0.2)",
+            borderRadius: 20,
+            padding: "36px 32px",
+            width: "100%",
+            maxWidth: 520,
+            maxHeight: "90vh",
+            overflowY: "auto",
+            position: "relative",
+            boxShadow: "0 40px 80px rgba(0,0,0,0.6)",
+          }}>
+            <button
+              onClick={() => setShowForm(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 20,
+                background: "none",
+                border: "none",
+                color: "rgba(255,255,255,0.3)",
+                fontSize: "1.2rem",
+                cursor: "pointer",
+                lineHeight: 1,
+              }}
+            >✕</button>
+            <RegistrationForm selectedTicket={selectedTicket} onClose={() => setShowForm(false)} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
