@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // ─── COUNTDOWN HOOK ───────────────────────────────────────────────────────────
 function useCountdown(targetDate) {
@@ -40,6 +40,97 @@ function useWindowWidth() {
     return () => window.removeEventListener("resize", fn);
   }, []);
   return width;
+}
+
+// ─── SCROLL ANIMATION HOOK ───────────────────────────────────────────────────
+function useInView(threshold = 0.15) {
+  const ref = useRef();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+      { threshold }
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [threshold]);
+  return [ref, visible];
+}
+
+// ─── ANIMATED SECTION WRAPPER ─────────────────────────────────────────────────
+function AnimatedSection({ children, animation = "fade-up", delay = 0, style = {} }) {
+  const [ref, visible] = useInView();
+  const transform = visible
+    ? "none"
+    : animation === "fade-up" ? "translateY(50px)"
+    : animation === "fade-left" ? "translateX(-50px)"
+    : animation === "fade-right" ? "translateX(50px)"
+    : "scale(0.92)";
+  return (
+    <div
+      ref={ref}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform,
+        transition: `opacity 0.75s ease ${delay}ms, transform 0.75s ease ${delay}ms`,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ─── ANIMATED BACKGROUND ─────────────────────────────────────────────────────
+function AnimatedBackground() {
+  const shapes = [
+    { size: 80, color: "#FF6B35", top: "10%", left: "5%", duration: 12, delay: 0, type: "circle" },
+    { size: 50, color: "#00D4FF", top: "20%", left: "88%", duration: 10, delay: 2, type: "square" },
+    { size: 100, color: "#FF6B35", top: "60%", left: "3%", duration: 14, delay: 1, type: "circle" },
+    { size: 40, color: "#FFD700", top: "75%", left: "92%", duration: 9, delay: 3, type: "triangle" },
+    { size: 60, color: "#B45FFF", top: "40%", left: "95%", duration: 11, delay: 0.5, type: "circle" },
+    { size: 35, color: "#00D4FF", top: "85%", left: "10%", duration: 13, delay: 2.5, type: "square" },
+    { size: 70, color: "#FFD700", top: "30%", left: "1%", duration: 16, delay: 1.5, type: "circle" },
+    { size: 45, color: "#FF6B35", top: "50%", left: "97%", duration: 8, delay: 4, type: "square" },
+  ];
+
+  return (
+    <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+      {shapes.map((s, i) => (
+        <div
+          key={i}
+          style={{
+            position: "absolute",
+            top: s.top,
+            left: s.left,
+            width: s.size,
+            height: s.size,
+            opacity: 0.06,
+            borderRadius: s.type === "circle" ? "50%" : s.type === "square" ? "12px" : "4px",
+            background: s.type === "triangle"
+              ? "transparent"
+              : `radial-gradient(circle, ${s.color}, transparent)`,
+            border: s.type === "triangle" ? `${s.size / 2}px solid transparent` : "none",
+            borderBottom: s.type === "triangle" ? `${s.size}px solid ${s.color}` : undefined,
+            animation: `floatShape ${s.duration}s ease-in-out ${s.delay}s infinite alternate`,
+          }}
+        />
+      ))}
+
+      {/* Animated orbs / glows */}
+      <div style={{ position: "absolute", top: "15%", right: "10%", width: 250, height: 250, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,212,255,0.07), transparent 70%)", animation: "orbPulse 8s ease-in-out infinite" }} />
+      <div style={{ position: "absolute", bottom: "20%", left: "8%", width: 200, height: 200, borderRadius: "50%", background: "radial-gradient(circle, rgba(180,95,255,0.07), transparent 70%)", animation: "orbPulse 10s ease-in-out 2s infinite" }} />
+      <div style={{ position: "absolute", top: "50%", left: "45%", width: 180, height: 180, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,215,0,0.05), transparent 70%)", animation: "orbPulse 12s ease-in-out 1s infinite" }} />
+
+      {/* Animated grid lines */}
+      <div style={{
+        position: "absolute", inset: 0,
+        backgroundImage: "linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px)",
+        backgroundSize: "80px 80px",
+        animation: "gridShift 20s linear infinite",
+      }} />
+    </div>
+  );
 }
 
 // ─── DATA ─────────────────────────────────────────────────────────────────────
@@ -143,6 +234,7 @@ function FlipDigit({ value, label }) {
         borderRadius: 10,
         padding: "10px 6px",
         boxShadow: "0 0 30px rgba(255,107,53,0.15)",
+        animation: "countdownPulse 2s ease-in-out infinite",
       }}>
         <div style={{
           fontFamily: "'Orbitron', monospace",
@@ -179,7 +271,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
   const chosen = TICKETS.find(t => t.id === ticket);
   const steps = ["Ticket", "Details", "Payment", "Confirm"];
 
-  // ── Validation ──
   const validateStep2 = () => {
     const e = {};
     if (!form.name.trim()) e.name = "Full name is required";
@@ -217,7 +308,7 @@ function RegistrationForm({ selectedTicket, onClose }) {
 
   if (done) return (
     <div style={{ textAlign: "center", padding: "40px 20px" }}>
-      <div style={{ fontSize: "3.5rem", marginBottom: 16 }}>🎉</div>
+      <div style={{ fontSize: "3.5rem", marginBottom: 16, animation: "bounceIn 0.6s ease" }}>🎉</div>
       <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2.2rem", color: "#FF6B35", letterSpacing: "0.1em" }}>YOU'RE IN!</div>
       <div style={{ color: "rgba(255,255,255,0.6)", marginTop: 8, fontSize: "0.9rem" }}>
         Confirmation sent to <span style={{ color: "#00D4FF" }}>{form.email}</span>
@@ -265,7 +356,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
 
   return (
     <div style={{ fontFamily: "'DM Sans', sans-serif" }}>
-      {/* Progress */}
       <div style={{ display: "flex", gap: 6, marginBottom: 28 }}>
         {steps.map((s, i) => (
           <div key={i} style={{ flex: 1, textAlign: "center" }}>
@@ -275,7 +365,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
         ))}
       </div>
 
-      {/* Step 1 */}
       {step === 1 && (
         <div>
           <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.6rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 16 }}>CHOOSE YOUR PASS</div>
@@ -296,7 +385,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
         </div>
       )}
 
-      {/* Step 2 */}
       {step === 2 && (
         <div>
           <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.6rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 16 }}>YOUR DETAILS</div>
@@ -310,7 +398,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
         </div>
       )}
 
-      {/* Step 3 */}
       {step === 3 && (
         <div>
           <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.6rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 6 }}>PAYMENT</div>
@@ -343,7 +430,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
         </div>
       )}
 
-      {/* Step 4 */}
       {step === 4 && (
         <div>
           <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.6rem", color: "#fff", letterSpacing: "0.1em", marginBottom: 16 }}>CONFIRM ORDER</div>
@@ -356,7 +442,6 @@ function RegistrationForm({ selectedTicket, onClose }) {
         </div>
       )}
 
-      {/* Navigation */}
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24 }}>
         {step > 1 ? (
           <button onClick={() => { setStep(s => s - 1); setErrors({}); }} style={{ padding: "11px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", cursor: "pointer", fontSize: "0.9rem" }}>← Back</button>
@@ -398,12 +483,22 @@ export default function App() {
   return (
     <div style={{ background: "#050508", minHeight: "100vh", color: "#fff", overflowX: "hidden", fontFamily: "'DM Sans', sans-serif" }}>
 
+      {/* ── ALL ANIMATIONS ──────────────────────────────────────────────── */}
       <style>{`
         @keyframes pulse { 0%,100%{opacity:0.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.1)} }
         @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
         @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+        @keyframes floatShape { 0%{transform:translateY(0) rotate(0deg)} 100%{transform:translateY(-30px) rotate(180deg)} }
+        @keyframes orbPulse { 0%,100%{transform:scale(1);opacity:0.6} 50%{transform:scale(1.3);opacity:1} }
+        @keyframes gridShift { from{backgroundPosition:0 0} to{backgroundPosition:80px 80px} }
+        @keyframes countdownPulse { 0%,100%{box-shadow:0 0 30px rgba(255,107,53,0.15)} 50%{box-shadow:0 0 50px rgba(255,107,53,0.35)} }
+        @keyframes bounceIn { 0%{transform:scale(0)} 60%{transform:scale(1.2)} 100%{transform:scale(1)} }
+        @keyframes shimmer { 0%{opacity:0.04} 50%{opacity:0.12} 100%{opacity:0.04} }
         * { box-sizing: border-box; }
       `}</style>
+
+      {/* ── ANIMATED BACKGROUND ─────────────────────────────────────────── */}
+      <AnimatedBackground />
 
       {/* ── STICKY NAV ──────────────────────────────────────────────────── */}
       <nav style={{
@@ -419,8 +514,6 @@ export default function App() {
         <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.4rem", letterSpacing: "0.15em", color: "#FF6B35" }}>
           NGX<span style={{ color: "#fff" }}>SUMMIT</span>
         </div>
-
-        {/* Desktop nav */}
         {!isMobile && (
           <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
             {["speakers", "schedule", "tickets"].map(id => (
@@ -429,8 +522,6 @@ export default function App() {
             <button onClick={() => setShowForm(true)} style={{ padding: "8px 20px", background: navScrolled ? "linear-gradient(135deg,#FF6B35,#ff8c5a)" : "transparent", border: "1px solid #FF6B35", borderRadius: 6, color: "#fff", fontFamily: "'Space Mono', monospace", fontSize: "0.7rem", letterSpacing: "0.1em", cursor: "pointer", transition: "all 0.3s" }}>GET TICKETS</button>
           </div>
         )}
-
-        {/* Mobile hamburger */}
         {isMobile && (
           <button onClick={() => setMenuOpen(!menuOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}>
             <div style={{ width: 22, height: 2, background: "#FF6B35", marginBottom: 5, transition: "all 0.3s", transform: menuOpen ? "rotate(45deg) translateY(7px)" : "none" }} />
@@ -440,7 +531,6 @@ export default function App() {
         )}
       </nav>
 
-      {/* Mobile menu dropdown */}
       {isMobile && menuOpen && (
         <div style={{ position: "fixed", top: 56, left: 0, right: 0, zIndex: 999, background: "rgba(5,5,8,0.98)", backdropFilter: "blur(20px)", padding: "20px 24px", borderBottom: "1px solid rgba(255,107,53,0.15)" }}>
           {["speakers", "schedule", "tickets"].map(id => (
@@ -461,6 +551,7 @@ export default function App() {
           backgroundImage: "url('https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1600&q=80')",
           backgroundSize: "cover", backgroundPosition: "center",
           opacity: 0.12,
+          animation: "shimmer 8s ease-in-out infinite",
         }} />
         {/* Dark overlay */}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,5,8,0.6) 0%, rgba(5,5,8,0.85) 50%, rgba(5,5,8,1) 100%)" }} />
@@ -468,6 +559,7 @@ export default function App() {
         <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,107,53,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.04) 1px, transparent 1px)", backgroundSize: "60px 60px", maskImage: "radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent)" }} />
         {/* Glow */}
         <div style={{ position: "absolute", top: "20%", left: "15%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,107,53,0.15) 0%, transparent 70%)", filter: "blur(40px)", animation: "pulse 4s ease-in-out infinite" }} />
+        <div style={{ position: "absolute", top: "30%", right: "10%", width: 200, height: 200, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 70%)", filter: "blur(30px)", animation: "pulse 6s ease-in-out 2s infinite" }} />
 
         <div style={{ position: "relative", zIndex: 1, animation: "fadeUp 0.8s ease both" }}>
           <div style={{ display: "inline-block", padding: "4px 16px", border: "1px solid rgba(255,107,53,0.4)", borderRadius: 20, fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.25em", color: "#FF6B35", marginBottom: 20, background: "rgba(255,107,53,0.08)" }}>
@@ -500,7 +592,7 @@ export default function App() {
           </div>
 
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <button onClick={() => { setShowForm(true); setSelectedTicket("ignite"); }} style={{ padding: isMobile ? "13px 28px" : "15px 36px", background: "linear-gradient(135deg,#FF6B35,#ff8c5a)", border: "none", borderRadius: 10, color: "#fff", fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "1rem" : "1.1rem", letterSpacing: "0.15em", cursor: "pointer", boxShadow: "0 0 40px rgba(255,107,53,0.4)" }}>
+            <button onClick={() => { setShowForm(true); setSelectedTicket("ignite"); }} style={{ padding: isMobile ? "13px 28px" : "15px 36px", background: "linear-gradient(135deg,#FF6B35,#ff8c5a)", border: "none", borderRadius: 10, color: "#fff", fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "1rem" : "1.1rem", letterSpacing: "0.15em", cursor: "pointer", boxShadow: "0 0 40px rgba(255,107,53,0.4)", animation: "float 3s ease-in-out infinite" }}>
               🎟 SECURE YOUR SEAT
             </button>
             <button onClick={() => scrollTo("speakers")} style={{ padding: isMobile ? "13px 22px" : "15px 28px", background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, color: "rgba(255,255,255,0.7)", fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "1rem" : "1.1rem", letterSpacing: "0.15em", cursor: "pointer" }}>
@@ -516,45 +608,44 @@ export default function App() {
 
       {/* ── SPEAKERS ────────────────────────────────────────────────────── */}
       <section id="speakers" style={{ padding: isMobile ? "60px 16px" : "100px 20px", maxWidth: 1200, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#FF6B35", marginBottom: 10 }}>LINE-UP 2026</div>
-          <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>THE <span style={{ color: "#FF6B35" }}>SPEAKERS</span></h2>
-        </div>
+        <AnimatedSection animation="fade-up" delay={0}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#FF6B35", marginBottom: 10 }}>LINE-UP 2026</div>
+            <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>THE <span style={{ color: "#FF6B35" }}>SPEAKERS</span></h2>
+          </div>
+        </AnimatedSection>
 
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}>
           {SPEAKERS.map((s, i) => (
-            <div key={i}
-              onMouseEnter={() => setHoveredSpeaker(i)}
-              onMouseLeave={() => setHoveredSpeaker(null)}
-              style={{
-                position: "relative", background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))",
-                border: `1px solid ${hoveredSpeaker === i ? s.color + "60" : "rgba(255,255,255,0.07)"}`,
-                borderRadius: 16, padding: 24, cursor: "default",
-                transition: "all 0.35s ease",
-                transform: hoveredSpeaker === i ? "translateY(-6px)" : "none",
-                boxShadow: hoveredSpeaker === i ? `0 20px 40px ${s.color}18` : "none",
-                overflow: "hidden",
-              }}>
-              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${s.color}, transparent)`, opacity: hoveredSpeaker === i ? 1 : 0, transition: "opacity 0.35s" }} />
-
-              {/* Speaker image */}
-              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
-                <img src={s.img} alt={s.name} style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover", border: `2px solid ${s.color}60` }} />
-                <div>
-                  <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.2em", color: s.color, marginBottom: 3 }}>{s.time}</div>
-                  <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.4rem", letterSpacing: "0.05em", lineHeight: 1 }}>{s.name}</div>
+            <AnimatedSection key={i} animation="fade-up" delay={i * 120}>
+              <div
+                onMouseEnter={() => setHoveredSpeaker(i)}
+                onMouseLeave={() => setHoveredSpeaker(null)}
+                style={{
+                  position: "relative", background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))",
+                  border: `1px solid ${hoveredSpeaker === i ? s.color + "60" : "rgba(255,255,255,0.07)"}`,
+                  borderRadius: 16, padding: 24, cursor: "default",
+                  transition: "all 0.35s ease",
+                  transform: hoveredSpeaker === i ? "translateY(-6px)" : "none",
+                  boxShadow: hoveredSpeaker === i ? `0 20px 40px ${s.color}18` : "none",
+                  overflow: "hidden",
+                }}>
+                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${s.color}, transparent)`, opacity: hoveredSpeaker === i ? 1 : 0, transition: "opacity 0.35s" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+                  <img src={s.img} alt={s.name} style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover", border: `2px solid ${s.color}60` }} />
+                  <div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.2em", color: s.color, marginBottom: 3 }}>{s.time}</div>
+                    <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.4rem", letterSpacing: "0.05em", lineHeight: 1 }}>{s.name}</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.38)", marginBottom: 10, lineHeight: 1.4 }}>{s.role}</div>
+                <div style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", fontStyle: "italic", lineHeight: 1.5, marginBottom: 10 }}>"{s.talk}"</div>
+                <div style={{ overflow: "hidden", maxHeight: hoveredSpeaker === i ? 200 : 0, opacity: hoveredSpeaker === i ? 1 : 0, transition: "max-height 0.4s ease, opacity 0.4s ease" }}>
+                  <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,0.08)", marginBottom: 10 }} />
+                  <p style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.5)", lineHeight: 1.7, margin: 0 }}>{s.bio}</p>
                 </div>
               </div>
-
-              <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.38)", marginBottom: 10, lineHeight: 1.4 }}>{s.role}</div>
-              <div style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", fontStyle: "italic", lineHeight: 1.5, marginBottom: 10 }}>"{s.talk}"</div>
-
-              {/* Hover bio */}
-              <div style={{ overflow: "hidden", maxHeight: hoveredSpeaker === i ? 200 : 0, opacity: hoveredSpeaker === i ? 1 : 0, transition: "max-height 0.4s ease, opacity 0.4s ease" }}>
-                <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,0.08)", marginBottom: 10 }} />
-                <p style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.5)", lineHeight: 1.7, margin: 0 }}>{s.bio}</p>
-              </div>
-            </div>
+            </AnimatedSection>
           ))}
         </div>
       </section>
@@ -562,32 +653,36 @@ export default function App() {
       {/* ── SCHEDULE ────────────────────────────────────────────────────── */}
       <section id="schedule" style={{ padding: isMobile ? "60px 16px" : "100px 20px", background: "rgba(255,255,255,0.015)" }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 48 }}>
-            <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#00D4FF", marginBottom: 10 }}>DAY 1 PROGRAMME</div>
-            <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>THE <span style={{ color: "#00D4FF" }}>SCHEDULE</span></h2>
-          </div>
+          <AnimatedSection animation="fade-up" delay={0}>
+            <div style={{ textAlign: "center", marginBottom: 48 }}>
+              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#00D4FF", marginBottom: 10 }}>DAY 1 PROGRAMME</div>
+              <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>THE <span style={{ color: "#00D4FF" }}>SCHEDULE</span></h2>
+            </div>
+          </AnimatedSection>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {SCHEDULE.map((item, i) => (
-              <div key={i} onClick={() => setOpenSchedule(openSchedule === i ? null : i)} style={{ background: openSchedule === i ? "rgba(0,212,255,0.06)" : "rgba(255,255,255,0.02)", border: `1px solid ${openSchedule === i ? "rgba(0,212,255,0.25)" : "rgba(255,255,255,0.06)"}`, borderRadius: 10, padding: isMobile ? "14px 14px" : "16px 20px", cursor: "pointer", transition: "all 0.25s" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 10 : 16, flexDirection: isMobile ? "column" : "row" }}>
-                    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.3)", minWidth: 64 }}>{item.time}</span>
-                    <div>
-                      <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#fff" }}>{item.title}</div>
-                      {item.speaker && <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{item.speaker}</div>}
+              <AnimatedSection key={i} animation="fade-left" delay={i * 80}>
+                <div onClick={() => setOpenSchedule(openSchedule === i ? null : i)} style={{ background: openSchedule === i ? "rgba(0,212,255,0.06)" : "rgba(255,255,255,0.02)", border: `1px solid ${openSchedule === i ? "rgba(0,212,255,0.25)" : "rgba(255,255,255,0.06)"}`, borderRadius: 10, padding: isMobile ? "14px 14px" : "16px 20px", cursor: "pointer", transition: "all 0.25s" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 10 : 16, flexDirection: isMobile ? "column" : "row" }}>
+                      <span style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.65rem", color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.3)", minWidth: 64 }}>{item.time}</span>
+                      <div>
+                        <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#fff" }}>{item.title}</div>
+                        {item.speaker && <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{item.speaker}</div>}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                      {!isMobile && <span style={{ fontSize: "0.58rem", padding: "2px 8px", borderRadius: 20, background: item.type === "workshop" ? "rgba(180,95,255,0.15)" : item.type === "talk" ? "rgba(0,212,255,0.15)" : "rgba(255,255,255,0.06)", color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.4)", letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: "'Space Mono', monospace" }}>{item.type}</span>}
+                      <span style={{ color: "rgba(255,255,255,0.3)", display: "inline-block", transform: openSchedule === i ? "rotate(180deg)" : "none", transition: "transform 0.25s" }}>▾</span>
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    {!isMobile && <span style={{ fontSize: "0.58rem", padding: "2px 8px", borderRadius: 20, background: item.type === "workshop" ? "rgba(180,95,255,0.15)" : item.type === "talk" ? "rgba(0,212,255,0.15)" : "rgba(255,255,255,0.06)", color: item.type === "workshop" ? "#B45FFF" : item.type === "talk" ? "#00D4FF" : "rgba(255,255,255,0.4)", letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: "'Space Mono', monospace" }}>{item.type}</span>}
-                    <span style={{ color: "rgba(255,255,255,0.3)", display: "inline-block", transform: openSchedule === i ? "rotate(180deg)" : "none", transition: "transform 0.25s" }}>▾</span>
+                  <div style={{ overflow: "hidden", maxHeight: openSchedule === i ? 100 : 0, opacity: openSchedule === i ? 1 : 0, transition: "max-height 0.35s ease, opacity 0.35s ease" }}>
+                    <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 10, paddingTop: 10, fontSize: "0.78rem", color: "rgba(255,255,255,0.45)", lineHeight: 1.6 }}>
+                      {item.speaker ? `Join ${item.speaker} for an in-depth ${item.type === "workshop" ? "workshop" : "presentation"} on "${item.title}". Doors open 10 minutes prior.` : "Open to all attendees. Refreshments and sponsor exhibits available."}
+                    </div>
                   </div>
                 </div>
-                <div style={{ overflow: "hidden", maxHeight: openSchedule === i ? 100 : 0, opacity: openSchedule === i ? 1 : 0, transition: "max-height 0.35s ease, opacity 0.35s ease" }}>
-                  <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 10, paddingTop: 10, fontSize: "0.78rem", color: "rgba(255,255,255,0.45)", lineHeight: 1.6 }}>
-                    {item.speaker ? `Join ${item.speaker} for an in-depth ${item.type === "workshop" ? "workshop" : "presentation"} on "${item.title}". Doors open 10 minutes prior.` : "Open to all attendees. Refreshments and sponsor exhibits available."}
-                  </div>
-                </div>
-              </div>
+              </AnimatedSection>
             ))}
           </div>
         </div>
@@ -595,29 +690,33 @@ export default function App() {
 
       {/* ── TICKETS ─────────────────────────────────────────────────────── */}
       <section id="tickets" style={{ padding: isMobile ? "60px 16px" : "100px 20px", maxWidth: 1200, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#FFD700", marginBottom: 10 }}>LIMITED AVAILABILITY</div>
-          <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>GET YOUR <span style={{ color: "#FFD700" }}>PASS</span></h2>
-        </div>
+        <AnimatedSection animation="fade-up" delay={0}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#FFD700", marginBottom: 10 }}>LIMITED AVAILABILITY</div>
+            <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>GET YOUR <span style={{ color: "#FFD700" }}>PASS</span></h2>
+          </div>
+        </AnimatedSection>
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
-          {TICKETS.map((t) => (
-            <div key={t.id} style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))", border: `1px solid ${t.color}35`, borderRadius: 20, padding: isMobile ? 24 : 32, position: "relative", overflow: "hidden" }}>
-              {t.badge && <div style={{ position: "absolute", top: 20, right: -28, background: t.color, color: "#000", fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", fontWeight: 700, letterSpacing: "0.1em", padding: "4px 40px", transform: "rotate(45deg)" }}>{t.badge}</div>}
-              <div style={{ position: "absolute", bottom: -40, right: -20, width: 150, height: 150, borderRadius: "50%", background: `radial-gradient(circle, ${t.color}12 0%, transparent 70%)`, filter: "blur(20px)" }} />
-              <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", letterSpacing: "0.15em", color: t.color }}>{t.label}</div>
-              <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2rem", fontWeight: 900, color: "#fff", margin: "6px 0 16px" }}>₹{t.price.toLocaleString()}</div>
-              <div style={{ width: "100%", height: 1, background: `${t.color}25`, marginBottom: 16 }} />
-              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px" }}>
-                {t.perks.map((p, i) => (
-                  <li key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9, fontSize: "0.83rem", color: "rgba(255,255,255,0.7)" }}>
-                    <span style={{ color: t.color, fontSize: "0.55rem" }}>◆</span>{p}
-                  </li>
-                ))}
-              </ul>
-              <button onClick={() => { setSelectedTicket(t.id); setShowForm(true); }} style={{ width: "100%", padding: "13px", background: `linear-gradient(135deg, ${t.color}, ${t.color}bb)`, border: "none", borderRadius: 10, color: t.id === "blaze" ? "#000" : "#fff", fontFamily: "'Bebas Neue', cursive", fontSize: "1rem", letterSpacing: "0.15em", cursor: "pointer", boxShadow: `0 8px 24px ${t.color}30` }}>
-                SELECT {t.label}
-              </button>
-            </div>
+          {TICKETS.map((t, i) => (
+            <AnimatedSection key={t.id} animation="fade-up" delay={i * 150}>
+              <div style={{ background: "linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))", border: `1px solid ${t.color}35`, borderRadius: 20, padding: isMobile ? 24 : 32, position: "relative", overflow: "hidden", height: "100%" }}>
+                {t.badge && <div style={{ position: "absolute", top: 20, right: -28, background: t.color, color: "#000", fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", fontWeight: 700, letterSpacing: "0.1em", padding: "4px 40px", transform: "rotate(45deg)" }}>{t.badge}</div>}
+                <div style={{ position: "absolute", bottom: -40, right: -20, width: 150, height: 150, borderRadius: "50%", background: `radial-gradient(circle, ${t.color}12 0%, transparent 70%)`, filter: "blur(20px)", animation: "orbPulse 6s ease-in-out infinite" }} />
+                <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "1.8rem", letterSpacing: "0.15em", color: t.color }}>{t.label}</div>
+                <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "2rem", fontWeight: 900, color: "#fff", margin: "6px 0 16px" }}>₹{t.price.toLocaleString()}</div>
+                <div style={{ width: "100%", height: 1, background: `${t.color}25`, marginBottom: 16 }} />
+                <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px" }}>
+                  {t.perks.map((p, pi) => (
+                    <li key={pi} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9, fontSize: "0.83rem", color: "rgba(255,255,255,0.7)" }}>
+                      <span style={{ color: t.color, fontSize: "0.55rem" }}>◆</span>{p}
+                    </li>
+                  ))}
+                </ul>
+                <button onClick={() => { setSelectedTicket(t.id); setShowForm(true); }} style={{ width: "100%", padding: "13px", background: `linear-gradient(135deg, ${t.color}, ${t.color}bb)`, border: "none", borderRadius: 10, color: t.id === "blaze" ? "#000" : "#fff", fontFamily: "'Bebas Neue', cursive", fontSize: "1rem", letterSpacing: "0.15em", cursor: "pointer", boxShadow: `0 8px 24px ${t.color}30` }}>
+                  SELECT {t.label}
+                </button>
+              </div>
+            </AnimatedSection>
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: 28, color: "rgba(255,255,255,0.2)", fontSize: "0.7rem", fontFamily: "'Space Mono', monospace", letterSpacing: "0.1em" }}>
@@ -637,7 +736,7 @@ export default function App() {
       {/* ── MODAL ───────────────────────────────────────────────────────── */}
       {showForm && (
         <div onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(12px)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: isMobile ? 12 : 20 }}>
-          <div style={{ background: "linear-gradient(145deg, #0d0d18, #080810)", border: "1px solid rgba(255,107,53,0.2)", borderRadius: 20, padding: isMobile ? "28px 20px" : "36px 32px", width: "100%", maxWidth: 520, maxHeight: "92vh", overflowY: "auto", position: "relative", boxShadow: "0 40px 80px rgba(0,0,0,0.6)" }}>
+          <div style={{ background: "linear-gradient(145deg, #0d0d18, #080810)", border: "1px solid rgba(255,107,53,0.2)", borderRadius: 20, padding: isMobile ? "28px 20px" : "36px 32px", width: "100%", maxWidth: 520, maxHeight: "92vh", overflowY: "auto", position: "relative", boxShadow: "0 40px 80px rgba(0,0,0,0.6)", animation: "fadeUp 0.3s ease" }}>
             <button onClick={() => setShowForm(false)} style={{ position: "absolute", top: 14, right: 16, background: "none", border: "none", color: "rgba(255,255,255,0.3)", fontSize: "1.2rem", cursor: "pointer", lineHeight: 1 }}>✕</button>
             <RegistrationForm selectedTicket={selectedTicket} onClose={() => setShowForm(false)} />
           </div>
