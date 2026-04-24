@@ -494,6 +494,16 @@ export default function App() {
         @keyframes countdownPulse { 0%,100%{box-shadow:0 0 30px rgba(255,107,53,0.15)} 50%{box-shadow:0 0 50px rgba(255,107,53,0.35)} }
         @keyframes bounceIn { 0%{transform:scale(0)} 60%{transform:scale(1.2)} 100%{transform:scale(1)} }
         @keyframes shimmer { 0%{opacity:0.04} 50%{opacity:0.12} 100%{opacity:0.04} }
+        @keyframes neonFlicker { 0%,100%{opacity:1;text-shadow:0 0 10px #FF6B35,0 0 30px #FF6B35,0 0 60px #FF6B35} 45%{opacity:0.85;text-shadow:0 0 5px #FF6B35} 50%{opacity:1;text-shadow:0 0 20px #FF6B35,0 0 60px #FF6B35,0 0 100px #FF6B35} 55%{opacity:0.9} }
+        @keyframes scanLine { 0%{transform:translateY(-100%)} 100%{transform:translateY(100vh)} }
+        @keyframes particleRise { 0%{transform:translateY(0) translateX(0) scale(1);opacity:0.8} 100%{transform:translateY(-200px) translateX(var(--drift)) scale(0);opacity:0} }
+        @keyframes morphBg { 0%{border-radius:60% 40% 30% 70%/60% 30% 70% 40%} 50%{border-radius:30% 60% 70% 40%/50% 60% 30% 60%} 100%{border-radius:60% 40% 30% 70%/60% 30% 70% 40%} }
+        @keyframes typeReveal { from{width:0;opacity:0} to{width:100%;opacity:1} }
+        @keyframes ripple { 0%{transform:scale(0.6);opacity:1} 100%{transform:scale(2.5);opacity:0} }
+        @keyframes rotateSlow { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+        @keyframes slideTrack { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+        @keyframes glowPulse { 0%,100%{box-shadow:0 0 20px rgba(255,107,53,0.3)} 50%{box-shadow:0 0 60px rgba(255,107,53,0.7),0 0 100px rgba(255,107,53,0.3)} }
+        @keyframes fadeInStagger { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
         * { box-sizing: border-box; }
       `}</style>
 
@@ -604,6 +614,171 @@ export default function App() {
             ⚡ EARLY BIRD ENDS IN {time.days}D {time.hours}H — ONLY 47 IGNITE PASSES LEFT
           </div>
         </div>
+      </section>
+
+      {/* ── TICKER STRIP ────────────────────────────────────────────────── */}
+      <div style={{ overflow: "hidden", borderTop: "1px solid rgba(255,107,53,0.15)", borderBottom: "1px solid rgba(255,107,53,0.15)", background: "rgba(255,107,53,0.04)", padding: "10px 0", position: "relative", zIndex: 1 }}>
+        <div style={{ display: "flex", animation: "slideTrack 18s linear infinite", width: "max-content" }}>
+          {[...Array(2)].map((_, ri) => (
+            <div key={ri} style={{ display: "flex", gap: 0 }}>
+              {["⚡ MAY 15–16 · HYDERABAD", "🧠 4 VISIONARY SPEAKERS", "🎟 LIMITED PASSES", "🚀 WEB4 · AI · DESIGN", "⚡ EARLY BIRD ENDS SOON", "✨ MOTION AS MEANING", "🔥 NGX SUMMIT 2026"].map((t, i) => (
+                <span key={i} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.2em", color: "rgba(255,107,53,0.7)", padding: "0 32px", whiteSpace: "nowrap", borderRight: "1px solid rgba(255,107,53,0.15)" }}>{t}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── BACKGROUND EXAMPLES ─────────────────────────────────────────── */}
+      <section style={{ padding: isMobile ? "60px 16px" : "100px 20px", position: "relative", overflow: "hidden" }}>
+        <AnimatedSection animation="fade-up" delay={0}>
+          <div style={{ textAlign: "center", marginBottom: 48, position: "relative", zIndex: 1 }}>
+            <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.6rem", letterSpacing: "0.3em", color: "#B45FFF", marginBottom: 10 }}>VISUAL SHOWCASE</div>
+            <h2 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "3rem" : "clamp(3rem, 7vw, 5rem)", letterSpacing: "0.05em", margin: 0 }}>
+              ANIMATION <span style={{ color: "#B45FFF" }}>EXAMPLES</span>
+            </h2>
+          </div>
+        </AnimatedSection>
+
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, 1fr)", gap: 20, maxWidth: 1100, margin: "0 auto", position: "relative", zIndex: 1 }}>
+
+          {/* Card 1: Image + Morphing blob overlay */}
+          <AnimatedSection animation="fade-left" delay={0}>
+            <div style={{ borderRadius: 20, overflow: "hidden", minHeight: 280, position: "relative", border: "1px solid rgba(180,95,255,0.25)" }}>
+              {/* Background image */}
+              <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80" alt="tech background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", animation: "shimmer 8s ease-in-out infinite" }} />
+              {/* Dark overlay */}
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(10,5,20,0.82) 0%, rgba(10,5,20,0.65) 100%)" }} />
+              {/* Morphing blob */}
+              <div style={{ position: "absolute", width: 220, height: 220, background: "radial-gradient(circle, rgba(180,95,255,0.45) 0%, rgba(0,212,255,0.2) 50%, transparent 70%)", animation: "morphBg 6s ease-in-out infinite, orbPulse 4s ease-in-out infinite", filter: "blur(24px)", top: "10%", left: "5%" }} />
+              <div style={{ position: "absolute", width: 140, height: 140, background: "radial-gradient(circle, rgba(255,107,53,0.3) 0%, transparent 70%)", animation: "morphBg 8s ease-in-out 2s infinite reverse, orbPulse 6s ease-in-out infinite", filter: "blur(18px)", bottom: "10%", right: "8%" }} />
+              {/* Content */}
+              <div style={{ position: "relative", zIndex: 2, padding: 32, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", letterSpacing: "0.3em", color: "#B45FFF", marginBottom: 6 }}>EXAMPLE 01</div>
+                <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2rem", letterSpacing: "0.08em", color: "#fff", lineHeight: 1 }}>MORPHING <span style={{ color: "#B45FFF" }}>BLOBS</span></div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginTop: 8 }}>Image bg + animated gradient overlay</div>
+                <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
+                  {["CSS ANIMATION", "RADIAL GRADIENT", "BLUR FX"].map(tag => (
+                    <span key={tag} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.45rem", letterSpacing: "0.12em", padding: "3px 10px", borderRadius: 20, border: "1px solid rgba(180,95,255,0.4)", color: "#B45FFF" }}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AnimatedSection>
+
+          {/* Card 2: Image + Particle field */}
+          <AnimatedSection animation="fade-right" delay={100}>
+            <div style={{ borderRadius: 20, overflow: "hidden", minHeight: 280, position: "relative", border: "1px solid rgba(0,212,255,0.25)" }}>
+              <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&q=80" alt="space background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", animation: "shimmer 10s ease-in-out 2s infinite" }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(3,13,18,0.88) 0%, rgba(3,13,18,0.6) 100%)" }} />
+              {/* Particles */}
+              {[...Array(18)].map((_, i) => (
+                <div key={i} style={{
+                  position: "absolute",
+                  width: [4,6,3,8,5,4,7,3,5,6,4,8,3,5,6,4,5,7][i],
+                  height: [4,6,3,8,5,4,7,3,5,6,4,8,3,5,6,4,5,7][i],
+                  borderRadius: "50%",
+                  background: i % 3 === 0 ? "#00D4FF" : i % 3 === 1 ? "#B45FFF" : "#FF6B35",
+                  left: `${[5,12,20,28,36,44,52,60,68,76,84,92,16,32,48,64,80,96][i]}%`,
+                  bottom: `${[2,5,3,4,2,6,3,5,2,4,3,5,3,4,2,5,3,4][i]}%`,
+                  opacity: 0.85,
+                  "--drift": `${[-20,15,-30,25,-10,30,-25,20,-15,10,-35,28,-12,22,-18,16,20,-22][i]}px`,
+                  animation: `particleRise ${[2.5,3,2,3.5,2.8,2.2,3.2,2.6,3,2.4,2.9,3.4,2.1,2.7,3.1,2.3,2.6,3.3][i]}s ease-out ${[0,0.3,0.7,1.1,0.2,0.5,0.9,1.3,0.1,0.6,1.0,0.4,0.8,1.2,0.0,1.4,0.5,1.0][i]}s infinite`,
+                  zIndex: 2,
+                }} />
+              ))}
+              <div style={{ position: "relative", zIndex: 3, padding: 32, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", letterSpacing: "0.3em", color: "#00D4FF", marginBottom: 6 }}>EXAMPLE 02</div>
+                <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2rem", letterSpacing: "0.08em", color: "#fff", lineHeight: 1 }}>PARTICLE <span style={{ color: "#00D4FF" }}>FIELD</span></div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginTop: 8 }}>Space image bg + rising particles</div>
+                <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {["PARTICLES", "JS ANIMATION", "STAGGER DELAY"].map(tag => (
+                    <span key={tag} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.45rem", letterSpacing: "0.12em", padding: "3px 10px", borderRadius: 20, border: "1px solid rgba(0,212,255,0.4)", color: "#00D4FF" }}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AnimatedSection>
+
+          {/* Card 3: Image + Cyber grid scan line */}
+          <AnimatedSection animation="fade-left" delay={150}>
+            <div style={{ borderRadius: 20, overflow: "hidden", minHeight: 280, position: "relative", border: "1px solid rgba(255,215,0,0.25)" }}>
+              <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&q=80" alt="conference background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", animation: "shimmer 9s ease-in-out 1s infinite" }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(8,8,0,0.9) 0%, rgba(8,8,0,0.65) 100%)" }} />
+              {/* Animated grid */}
+              <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,215,0,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,215,0,0.07) 1px, transparent 1px)", backgroundSize: "40px 40px", animation: "gridShift 5s linear infinite", zIndex: 1 }} />
+              {/* Scan line */}
+              <div style={{ position: "absolute", left: 0, right: 0, height: 2, background: "linear-gradient(90deg, transparent, rgba(255,215,0,0.7), transparent)", animation: "scanLine 2.5s linear infinite", zIndex: 2 }} />
+              <div style={{ position: "relative", zIndex: 3, padding: 32, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", letterSpacing: "0.3em", color: "#FFD700", marginBottom: 6 }}>EXAMPLE 03</div>
+                <div style={{ fontFamily: "'Orbitron', monospace", fontSize: "1.6rem", fontWeight: 900, letterSpacing: "0.06em", color: "#FFD700", animation: "glowPulse 2.5s ease-in-out infinite", lineHeight: 1 }}>CYBER GRID</div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginTop: 8 }}>Event photo + grid + scan line overlay</div>
+                <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {["GRID SHIFT", "SCAN LINE", "NEON GLOW"].map(tag => (
+                    <span key={tag} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.45rem", letterSpacing: "0.12em", padding: "3px 10px", borderRadius: 20, border: "1px solid rgba(255,215,0,0.4)", color: "#FFD700" }}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AnimatedSection>
+
+          {/* Card 4: Image + Ripple pulse rings */}
+          <AnimatedSection animation="fade-right" delay={200}>
+            <div style={{ borderRadius: 20, overflow: "hidden", minHeight: 280, position: "relative", border: "1px solid rgba(255,107,53,0.25)" }}>
+              <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80" alt="summit background" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", animation: "shimmer 7s ease-in-out 3s infinite" }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(13,5,0,0.88) 0%, rgba(13,5,0,0.6) 100%)" }} />
+              {/* Ripple rings centered */}
+              <div style={{ position: "absolute", top: "38%", left: "50%", transform: "translate(-50%,-50%)", zIndex: 2 }}>
+                {[0, 0.5, 1.0, 1.5].map((d, i) => (
+                  <div key={i} style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 50 + i * 44, height: 50 + i * 44, borderRadius: "50%", border: `1px solid rgba(255,107,53,${0.55 - i * 0.1})`, animation: `ripple 2.2s ease-out ${d}s infinite` }} />
+                ))}
+                <div style={{ position: "relative", zIndex: 3, width: 48, height: 48, borderRadius: "50%", background: "linear-gradient(135deg,#FF6B35,#FFD700)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", animation: "glowPulse 2s ease-in-out infinite, rotateSlow 10s linear infinite" }}>⚡</div>
+              </div>
+              <div style={{ position: "relative", zIndex: 3, padding: 32, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", letterSpacing: "0.3em", color: "#FF6B35", marginBottom: 6 }}>EXAMPLE 04</div>
+                <div style={{ fontFamily: "'Bebas Neue', cursive", fontSize: "2rem", letterSpacing: "0.08em", color: "#fff", lineHeight: 1 }}>RIPPLE <span style={{ color: "#FF6B35" }}>PULSE</span></div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.4)", marginTop: 8 }}>Summit photo + concentric ring animation</div>
+                <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {["RIPPLE FX", "ROTATE", "GLOW PULSE"].map(tag => (
+                    <span key={tag} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.45rem", letterSpacing: "0.12em", padding: "3px 10px", borderRadius: 20, border: "1px solid rgba(255,107,53,0.4)", color: "#FF6B35" }}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AnimatedSection>
+
+        </div>
+
+        {/* Wide showcase card — full-width image with layered animations */}
+        <AnimatedSection animation="fade-up" delay={250}>
+          <div style={{ maxWidth: 1100, margin: "20px auto 0", borderRadius: 20, overflow: "hidden", minHeight: 300, position: "relative", border: "1px solid rgba(255,107,53,0.2)" }}>
+            <img src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1400&q=80" alt="conference stage" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", animation: "shimmer 12s ease-in-out infinite" }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(5,5,8,0.95) 0%, rgba(5,5,8,0.5) 60%, rgba(5,5,8,0.2) 100%)" }} />
+            {/* Animated grid overlay */}
+            <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,107,53,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.04) 1px, transparent 1px)", backgroundSize: "60px 60px", animation: "gridShift 12s linear infinite", zIndex: 1 }} />
+            {/* Orbs */}
+            <div style={{ position: "absolute", top: "20%", right: "5%", width: 200, height: 200, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,212,255,0.2) 0%, transparent 70%)", animation: "orbPulse 5s ease-in-out infinite", filter: "blur(20px)", zIndex: 1 }} />
+            <div style={{ position: "absolute", bottom: "10%", right: "20%", width: 150, height: 150, borderRadius: "50%", background: "radial-gradient(circle, rgba(180,95,255,0.2) 0%, transparent 70%)", animation: "orbPulse 7s ease-in-out 1.5s infinite", filter: "blur(16px)", zIndex: 1 }} />
+            {/* Scan line */}
+            <div style={{ position: "absolute", left: 0, right: 0, height: 1, background: "linear-gradient(90deg, transparent 0%, rgba(255,107,53,0.4) 40%, rgba(255,107,53,0.4) 60%, transparent 100%)", animation: "scanLine 4s linear infinite", zIndex: 2 }} />
+            {/* Text content */}
+            <div style={{ position: "relative", zIndex: 3, padding: isMobile ? "40px 24px" : "56px 56px", maxWidth: 560 }}>
+              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.55rem", letterSpacing: "0.3em", color: "#FF6B35", marginBottom: 12 }}>FULL SHOWCASE — ALL EFFECTS COMBINED</div>
+              <h3 style={{ fontFamily: "'Bebas Neue', cursive", fontSize: isMobile ? "2.5rem" : "clamp(2.5rem, 5vw, 4rem)", letterSpacing: "0.05em", margin: "0 0 16px", lineHeight: 1, color: "#fff" }}>
+                WHERE EVERY<br /><span style={{ color: "#FF6B35" }}>FRAME MOVES</span>
+              </h3>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: "0.9rem", lineHeight: 1.7, margin: "0 0 24px", maxWidth: 420 }}>
+                This card combines a real conference photo with grid shift, scan line, orb pulse, and shimmer — exactly how your live site sections will look.
+              </p>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {["GRID SHIFT", "ORB PULSE", "SCAN LINE", "SHIMMER", "FADE-IN"].map((tag, i) => (
+                  <span key={tag} style={{ fontFamily: "'Space Mono', monospace", fontSize: "0.5rem", letterSpacing: "0.1em", padding: "4px 12px", borderRadius: 20, background: "rgba(255,107,53,0.1)", border: "1px solid rgba(255,107,53,0.3)", color: "#FF6B35", animation: `fadeInStagger 0.5s ease ${i * 0.1}s both` }}>{tag}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </AnimatedSection>
+
       </section>
 
       {/* ── SPEAKERS ────────────────────────────────────────────────────── */}
